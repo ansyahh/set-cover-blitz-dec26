@@ -44,13 +44,14 @@ def solve_one(universe, masks):
             c |= sets[i]
         conflict[e] = c
     by_freq = sorted(range(universe), key=lambda e: freq[e])
+    packing_pairs = [(1 << e, conflict[e]) for e in by_freq]
 
     def packing(rem):
         cnt = 0
-        for e in by_freq:
-            if rem >> e & 1:
+        for bit, mask in packing_pairs:
+            if rem & bit:
                 cnt += 1
-                rem &= ~conflict[e]
+                rem &= ~mask
                 if not rem:
                     break
         return cnt
@@ -113,7 +114,11 @@ def solve_one(universe, masks):
             failed[rem] = k
             return False
         if k == 1:
-            return any(m & rem == rem for m in sets)
+            for m in sets:
+                if m & rem == rem:
+                    return True
+            failed[rem] = 1
+            return False
         if packing(rem) > k:
             failed[rem] = k
             return False
@@ -128,7 +133,7 @@ def solve_one(universe, masks):
             if c < branch_count:
                 branch_count = c
                 branch = e
-                if c <= 2:
+                if c == 1:
                     break
             mm ^= low
         cands = []
